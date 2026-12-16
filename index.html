@@ -1,0 +1,1850 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="5.2速度实验室">
+<title>5.2 速度 · 亮色 2D+3D 物理交互实验室（金琦专属）</title>
+<style>
+:root {
+  --bg: #f3f6fb;
+  --card: #ffffff;
+  --soft: #f8fafc;
+  --border: #dde5f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --blue: #0284c7;
+  --blue-bg: #e0f2fe;
+  --amber: #d97706;
+  --amber-bg: #fef3c7;
+  --red: #e11d48;
+  --red-bg: #ffe4e6;
+  --green: #059669;
+  --green-bg: #dcfce7;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  touch-action: manipulation; overscroll-behavior: none;
+}
+.app {
+  max-width: 1180px; margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 11px; min-height: 100dvh;
+}
+.topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px;
+  background: #0f172a; color: #ffffff;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.03em;
+}
+.title { margin: 0; font-size: 18px; font-weight: 800; color: var(--text); }
+.guess-toggle {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; min-height: 40px; border-radius: 999px;
+  border: 1.5px solid var(--border); background: var(--card); color: var(--text);
+  font-size: 13px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); transition: all 150ms ease;
+}
+.guess-toggle.on { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 780px) { .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tab-btn {
+  appearance: none; border: 1.5px solid var(--border); background: var(--card); color: var(--muted);
+  border-radius: 13px; padding: 10px 10px; min-height: 50px;
+  font-size: 13.5px; font-weight: 800; cursor: pointer; transition: all 150ms ease;
+  text-align: center; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.tab-btn small { display: block; font-size: 11px; font-weight: 600; margin-top: 2px; opacity: 0.85; }
+.tab-btn.active {
+  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+  border-color: #0284c7; color: #ffffff;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+}
+.workspace {
+  display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(305px, 0.92fr);
+  gap: 13px; align-items: stretch; flex: 1;
+}
+@media (max-width: 920px) { .workspace { grid-template-columns: 1fr; } }
+.stage-card {
+  position: relative; background: var(--card); border: 1.5px solid var(--border);
+  border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06); overflow: hidden; min-height: 510px;
+}
+.stage-topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 2px; }
+.pill-tag { font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+.tag-3d { background: #e0f2fe; color: #0369a1; }
+.tag-2d { background: #dcfce7; color: #047857; }
+.stage-sub { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.canvas-wrap-3d {
+  position: relative; width: 100%; flex: 1; min-height: 455px; border-radius: 12px;
+  overflow: hidden; background: #f1f5fb; border: 1px solid #e2e8f0;
+  touch-action: none; cursor: grab;
+}
+.canvas-wrap-3d:active { cursor: grabbing; }
+.pin-layer { position: absolute; inset: 46px 12px 12px 12px; pointer-events: none; overflow: hidden; }
+.pin {
+  position: absolute; transform: translate(-50%, -50%);
+  padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+  white-space: nowrap; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+}
+.pin-blue { background: #0284c7; color: #fff; }
+.pin-red { background: #e11d48; color: #fff; }
+.pin-dark { background: #0f172a; color: #fff; font-size: 12px; padding: 4px 11px; }
+.pin-amber { background: #fef3c7; color: #92400e; border: 1.5px solid #f59e0b; }
+.stack-2d { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; flex: 1; min-height: 460px; }
+.canvas-2d { width: 100%; height: 100%; display: block; border-radius: 12px; border: 1px solid #e2e8f0; background: #ffffff; }
+.interactive-canvas { touch-action: none; cursor: ew-resize; }
+.ctrl-card {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: 18px; padding: 14px;
+  display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+.ctrl-block { background: var(--soft); border: 1px solid var(--border); border-radius: 13px; padding: 11px 12px; }
+.ctrl-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: #1e293b; margin-bottom: 8px; }
+.val-blue { color: var(--blue); }
+.val-amber { color: var(--amber); }
+.val-red { color: var(--red); }
+input[type="range"] { width: 100%; height: 30px; accent-color: var(--blue); cursor: pointer; }
+.mini-tip { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+.btn-row { display: grid; gap: 7px; }
+.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chip-btn {
+  appearance: none; border: 1.5px solid var(--border); background: #ffffff; color: #334155;
+  border-radius: 10px; padding: 8px 6px; min-height: 42px; font-size: 12px; font-weight: 800;
+  cursor: pointer; transition: all 140ms ease;
+}
+.chip-btn.active { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+.chip-btn.warn.active { background: #fef3c7; border-color: #d97706; color: #92400e; }
+.chip-btn.danger.active { background: #ffe4e6; border-color: #e11d48; color: #be123c; }
+.action-btn {
+  appearance: none; width: 100%; border: none; background: #0f172a; color: #ffffff;
+  border-radius: 10px; padding: 10px 10px; min-height: 42px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+.action-btn:active { opacity: 0.85; }
+.answer-card {
+  background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 13px; padding: 12px 13px;
+  flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+}
+.answer-card.veiled { background: #fffbeb; border: 1.5px dashed #f59e0b; }
+.veil-cover { text-align: center; padding: 8px 4px; }
+.veil-title { font-size: 14px; font-weight: 800; color: #92400e; margin-bottom: 6px; }
+.veil-sub { font-size: 12.5px; color: #78350f; line-height: 1.5; margin-bottom: 12px; }
+.reveal-btn {
+  appearance: none; border: none; background: #f59e0b; color: #ffffff;
+  font-size: 13.5px; font-weight: 800; padding: 10px 18px; min-height: 42px;
+  border-radius: 999px; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.32);
+}
+.formula-line {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; font-weight: 800;
+  color: #0f172a; background: #ffffff; border: 1px solid #e2e8f0;
+  padding: 8px 10px; border-radius: 9px; line-height: 1.48;
+}
+.tag-ok { display: inline-block; padding: 2px 7px; border-radius: 6px; background: var(--green-bg); color: var(--green); font-size: 11px; margin-left: 4px; }
+.tag-bad { display: inline-block; padding: 2px 7px; border-radius: 6px; background: var(--red-bg); color: var(--red); font-size: 11px; margin-left: 4px; }
+.explain-txt { font-size: 12.8px; line-height: 1.58; color: #334155; }
+.explain-txt strong { color: #0f172a; }
+.explain-txt .bad { color: var(--red); font-weight: 800; }
+.slogan-box {
+  margin-top: 6px; background: #0f172a; color: #fde047; font-weight: 800; font-size: 12.5px;
+  text-align: center; padding: 8px 10px; border-radius: 9px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="badge">● 金琦专属 · 八上物理 5.2</span>
+      <h1 class="title">速度 · 2D+3D 互动物理实验室</h1>
+    </div>
+    <button class="guess-toggle" id="guess-btn">🎓 先猜后验模式：关闭</button>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="1">① 3D 纸锥测速<small>锥尖对齐 · 误差与控变</small></button>
+    <button class="tab-btn" data-tab="2">② 速度表 & 区间测速<small>换算桥 + 苏州沪宁高速</small></button>
+    <button class="tab-btn" data-tab="3">③ 高铁穿隧道<small>直拽高铁 · 加/减车长</small></button>
+    <button class="tab-btn" data-tab="4">④ 鸣笛回声 & 听枪声<small>双声波动态线段拆解</small></button>
+  </div>
+
+  <div class="workspace">
+    <div class="stage-card" id="stage-card"></div>
+    <div class="ctrl-card" id="ctrl-card"></div>
+  </div>
+</div>
+
+<script src="./three.min.js"></script>
+<script>
+function createOrbitRig(domEl, camera, opts) {
+  const cur = { theta: opts.theta, phi: opts.phi, dist: opts.dist, target: opts.target.clone() };
+  const goal = { theta: opts.theta, phi: opts.phi, dist: opts.dist, target: opts.target.clone() };
+  const minDist = opts.minDist || 4, maxDist = opts.maxDist || 18;
+  const pointers = new Map();
+  let lastPinch = 0;
+
+  domEl.addEventListener("pointerdown", (e) => {
+    domEl.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastPinch = 0;
+  });
+  domEl.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      goal.theta -= dx * 0.0085;
+      goal.phi = Math.max(0.18, Math.min(Math.PI - 0.18, goal.phi - dy * 0.0085));
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinch > 0) goal.dist = Math.max(minDist, Math.min(maxDist, goal.dist * (lastPinch / Math.max(d, 10))));
+      lastPinch = d;
+    }
+  });
+  const endPtr = (e) => { pointers.delete(e.pointerId); lastPinch = 0; };
+  domEl.addEventListener("pointerup", endPtr);
+  domEl.addEventListener("pointercancel", endPtr);
+  domEl.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    goal.dist = Math.max(minDist, Math.min(maxDist, goal.dist + e.deltaY * 0.008));
+  }, { passive: false });
+
+  function apply() {
+    const sinP = Math.sin(cur.phi);
+    camera.position.set(
+      cur.target.x + cur.dist * sinP * Math.sin(cur.theta),
+      cur.target.y + cur.dist * Math.cos(cur.phi),
+      cur.target.z + cur.dist * sinP * Math.cos(cur.theta)
+    );
+    camera.lookAt(cur.target);
+  }
+  apply();
+  return {
+    flyTo(theta, phi, dist, target) { goal.theta = theta; goal.phi = phi; goal.dist = dist; if (target) goal.target.copy(target); },
+    update() {
+      const k = 0.14;
+      cur.theta += (goal.theta - cur.theta) * k;
+      cur.phi += (goal.phi - cur.phi) * k;
+      cur.dist += (goal.dist - cur.dist) * k;
+      cur.target.lerp(goal.target, k);
+      apply();
+    }
+  };
+}
+
+
+const Station1 = (() => {
+  let renderer, scene, camera, rig, rafId = 0, disposed = false;
+  let coneA, coneB, releaseBar, guideLineA, guideLineB, tipPlaneMesh;
+  let stageEl, overlayEl, ctrlEl;
+  let lastTs = 0;
+
+  // Cone A: large cone angle (wide & shallow -> high drag, slow, v_avg ≈ 0.75 m/s -> 1.8m takes 2.40s)
+  // Cone B: small cone angle (narrow & tall -> low drag, fast, v_avg ≈ 1.50 m/s -> 1.8m takes 1.20s)
+  const H_CONE_A = 0.24; // world units (1 unit = 0.25 m? No: let 1.0 m = 2.0 world units! So 1.8 m = 3.6 units)
+  // Let scale: 1.0 m = 2.2 world units. Floor y = -2.2. Height h (m) -> y_tip = -2.2 + h * 2.2.
+  const SCALE = 2.2;
+  const FLOOR_Y = -2.2;
+  const A_HEIGHT = 0.30; // physical cone height ~13.6 cm (wide shallow)
+  const A_RADIUS = 0.56;
+  const B_HEIGHT = 0.62; // physical cone height ~28 cm (narrow tall)
+  const B_RADIUS = 0.34;
+
+  const state = {
+    heightM: 1.80,       // 0.80 .. 2.00 m
+    alignMode: "tip",    // "tip" (图乙, fair) | "rim" (图丙, unfair!)
+    speedScale: 1.0,     // 1.0 | 0.4 (slow-mo)
+    running: false,
+    simT: 0,
+    preset: "iso",       // iso | front | floor
+    revealed: false
+  };
+
+  function getParams() {
+    const hA = state.heightM;
+    // In rim-aligned mode, Cone A and B rims are at same y = FLOOR_Y + hA*SCALE + A_HEIGHT
+    // So Cone B tip starts lower by (B_HEIGHT - A_HEIGHT) / SCALE meters!
+    const tipDiffM = (B_HEIGHT - A_HEIGHT) / SCALE; // ~0.145 m
+    const hB = state.alignMode === "tip" ? state.heightM : Math.max(0.25, state.heightM - tipDiffM);
+    // Terminal-like realistic speed matching Q11 table: at 1.80 m, A takes 2.40 s (vA=0.75 m/s), B takes 1.20 s (vB=1.50 m/s)
+    const vA = 0.75;
+    const vB = 1.50;
+    const tEndA = hA / vA;
+    const tEndB = hB / vB;
+    return { hA, hB, vA, vB, tEndA, tEndB, tipDiffM };
+  }
+
+  function makeVerticalRulerTexture() {
+    const c = document.createElement("canvas");
+    c.width = 220; c.height = 1800;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, c.width, 0);
+    g.addColorStop(0, "#fdf6e3");
+    g.addColorStop(1, "#efe2c0");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(2.5, 2.5, c.width - 5, c.height - 5);
+
+    // 0.00 m at bottom (y=1760) to 2.20 m at top (y=40)
+    const spanPx = 1720;
+    const maxM = 2.20;
+    for (let cm = 0; cm <= 220; cm += 5) {
+      const y = 1760 - (cm / (maxM * 100)) * spanPx;
+      const is20 = cm % 20 === 0;
+      const is10 = cm % 10 === 0;
+      const len = is20 ? 78 : (is10 ? 54 : 34);
+      ctx.strokeStyle = is20 ? "#0f172a" : "#475569";
+      ctx.lineWidth = is20 ? 4.5 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(c.width, y);
+      ctx.lineTo(c.width - len, y);
+      ctx.stroke();
+      if (is20) {
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 36px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText((cm / 100).toFixed(1) + "m", 14, y + 12);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  function makeOpenCone(radius, height, colorHex, rimHex) {
+    const group = new THREE.Group();
+    // Open-ended cone pointing DOWN: Three.js ConeGeometry points UP by default, so rotateX(Math.PI)
+    // Better: CylinderGeometry(topRadius=radius, bottomRadius=0.004, height=height, radialSeg=48, 1, openEnded=true)
+    const geo = new THREE.CylinderGeometry(radius, 0.006, height, 48, 1, true);
+    const mat = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      roughness: 0.55,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = height / 2; // tip sits EXACTLY at group local y = 0!
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+
+    // Subtle rim ring for crisp silhouette
+    const rimGeo = new THREE.TorusGeometry(radius, 0.015, 10, 48);
+    const rimMat = new THREE.MeshStandardMaterial({ color: rimHex, roughness: 0.35 });
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = height;
+    group.add(rim);
+
+    // Red tip marker dot right at y=0 (the exact point that touches the floor!)
+    const tipDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.042, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.2 })
+    );
+    tipDot.position.y = 0.02;
+    group.add(tipDot);
+
+    return group;
+  }
+
+  function buildScene() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf1f5fb);
+
+    const w = stageEl.clientWidth || 720;
+    const h = stageEl.clientHeight || 465;
+    camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 100);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    stageEl.innerHTML = "";
+    stageEl.appendChild(renderer.domElement);
+
+    // Bright daylight studio lighting
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.98));
+    const key = new THREE.DirectionalLight(0xfffaf0, 0.92);
+    key.position.set(5, 9, 7);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -5; key.shadow.camera.right = 5;
+    key.shadow.camera.top = 6; key.shadow.camera.bottom = -4;
+    scene.add(key);
+    const rimL = new THREE.DirectionalLight(0xbae6fd, 0.45);
+    rimL.position.set(-6, 4, -5);
+    scene.add(rimL);
+
+    // Lab floor mat
+    const floor = new THREE.Mesh(
+      new THREE.BoxGeometry(8.6, 0.24, 4.6),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78 })
+    );
+    floor.position.set(0, FLOOR_Y - 0.12, 0);
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Landing target rings on floor under Cone A (-1.0) and Cone B (+1.0)
+    for (const [cx, col] of [[-1.0, 0x0284c7], [1.0, 0xd97706]]) {
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 0.65, 0.025, 36),
+        new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.16, roughness: 0.8 })
+      );
+      pad.position.set(cx, FLOOR_Y + 0.012, 0);
+      scene.add(pad);
+    }
+
+    // Vertical height ruler post at x = -2.35
+    const rulerH = 2.20 * SCALE;
+    const rulerTex = makeVerticalRulerTexture();
+    const sideMat = new THREE.MeshStandardMaterial({ color: 0xe7dec8, roughness: 0.6 });
+    const faceMat = new THREE.MeshStandardMaterial({ map: rulerTex, roughness: 0.4 });
+    const rulerMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.48, rulerH, 0.12),
+      [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat]
+    );
+    rulerMesh.position.set(-2.35, FLOOR_Y + rulerH / 2, 0);
+    rulerMesh.castShadow = true;
+    scene.add(rulerMesh);
+
+    // Cones
+    coneA = makeOpenCone(A_RADIUS, A_HEIGHT, 0x38bdf8, 0x0284c7);
+    coneB = makeOpenCone(B_RADIUS, B_HEIGHT, 0xfbbf24, 0xd97706);
+    scene.add(coneA);
+    scene.add(coneB);
+
+    // Horizontal alignment reference bar (translucent laser line showing release alignment!)
+    const barGeo = new THREE.CylinderGeometry(0.02, 0.02, 4.5, 16);
+    const barMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe11d48, emissiveIntensity: 0.25 });
+    releaseBar = new THREE.Mesh(barGeo, barMat);
+    releaseBar.rotation.z = Math.PI / 2;
+    scene.add(releaseBar);
+
+    // Translucent alignment ribbon plane for clarity
+    tipPlaneMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 0.03),
+      new THREE.MeshBasicMaterial({ color: 0xe11d48, side: THREE.DoubleSide })
+    );
+    scene.add(tipPlaneMesh);
+
+    // OrbitRig
+    rig = createOrbitRig(renderer.domElement, camera, {
+      theta: 0.34, phi: 1.38, dist: 9.2,
+      target: new THREE.Vector3(-0.15, 0.15, 0),
+      minDist: 4.5, maxDist: 15
+    });
+
+    updateConePositions();
+  }
+
+  function updateConePositions() {
+    const p = getParams();
+    const yStartA = FLOOR_Y + p.hA * SCALE;
+    const yStartB = FLOOR_Y + p.hB * SCALE;
+    const fallA = Math.min(p.hA, p.vA * state.simT);
+    const fallB = Math.min(p.hB, p.vB * state.simT);
+
+    coneA.position.set(-1.0, yStartA - fallA * SCALE, 0);
+    coneB.position.set(1.0, yStartB - fallB * SCALE, 0);
+
+    // Alignment bar shows where the alignment plane is at release!
+    const refY = state.alignMode === "tip" ? yStartA : (yStartA + A_HEIGHT);
+    releaseBar.position.set(-0.2, refY, 0.05);
+    tipPlaneMesh.position.set(-0.2, refY, 0.05);
+  }
+
+  function projectToOverlay(vec3) {
+    const v = vec3.clone().project(camera);
+    const w = overlayEl.clientWidth || 720;
+    const h = overlayEl.clientHeight || 465;
+    return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+  }
+
+  function updatePins() {
+    if (!overlayEl || !camera) return;
+    const p = getParams();
+    const tA = Math.min(state.simT, p.tEndA);
+    const tB = Math.min(state.simT, p.tEndB);
+    const doneA = state.simT >= p.tEndA - 0.001;
+    const doneB = state.simT >= p.tEndB - 0.001;
+
+    const pA = projectToOverlay(new THREE.Vector3(-1.0, coneA.position.y + A_HEIGHT + 0.38, 0));
+    const pB = projectToOverlay(new THREE.Vector3(1.0, coneB.position.y + B_HEIGHT + 0.38, 0));
+    const pRef = projectToOverlay(new THREE.Vector3(1.95, releaseBar.position.y, 0));
+
+    const alignTxt = state.alignMode === "tip"
+      ? "✅ 图乙：锥尖齐平（真实下落高度相同）"
+      : "❌ 图丙：锥口齐平（B 锥尖更低，少落 " + (p.tipDiffM * 100).toFixed(0) + " cm！）";
+
+    overlayEl.innerHTML = `
+      <div class="pin pin-blue" style="left:${pA.x}px;top:${Math.max(24, pA.y)}px;">A 大锥角 · ${tA.toFixed(2)}s ${doneA ? "🏁" : ""}</div>
+      <div class="pin pin-amber" style="left:${pB.x}px;top:${Math.max(24, pB.y)}px;">B 小锥角 · ${tB.toFixed(2)}s ${doneB ? "🏁" : ""}</div>
+      <div class="pin ${state.alignMode === "tip" ? "pin-dark" : "pin-red"}" style="left:50%;bottom:26px;top:auto;transform:translateX(-50%);">${alignTxt}</div>
+      <div class="pin pin-red" style="left:${Math.min(overlayEl.clientWidth - 78, Math.max(78, pRef.x))}px;top:${Math.max(46, pRef.y)}px;">释放基准线</div>
+    `;
+  }
+
+  function renderControls() {
+    const p = getParams();
+    const guessOn = window.LAB_V2 && window.LAB_V2.isGuessMode() && !state.revealed;
+    const tA = Math.min(state.simT, p.tEndA);
+    const tB = Math.min(state.simT, p.tEndB);
+
+    ctrlEl.innerHTML = `
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>1. 释放对齐方式（破 Q11(2) 乙/丙坑）</span></div>
+        <div class="btn-row cols-2">
+          <button class="chip-btn ${state.alignMode === "tip" ? "active" : ""}" id="s1-tip">✅ 锥尖对齐（图乙）</button>
+          <button class="chip-btn danger ${state.alignMode === "rim" ? "active" : ""}" id="s1-rim">❌ 锥口对齐（图丙）</button>
+        </div>
+        <div class="mini-tip">提示：落地瞬间是<strong>红色锥尖</strong>先碰地，所以必须量“锥尖到地面”的高度！</div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>2. 释放高度 h</span><span class="val-blue">${state.heightM.toFixed(2)} m</span></div>
+        <input type="range" id="s1-h" min="0.80" max="2.00" step="0.10" value="${state.heightM}">
+        <div class="btn-row cols-3" style="margin-top:6px;">
+          <button class="action-btn" id="s1-drop">${state.running ? "⏸ 暂停" : "▶ 同时释放"}</button>
+          <button class="chip-btn ${state.speedScale < 1 ? "warn active" : ""}" id="s1-slow">🐢 0.4× 慢放</button>
+          <button class="chip-btn" id="s1-reset">↺ 重置</button>
+        </div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>3. 3D 观察机位（也可单指旋转）</span></div>
+        <div class="btn-row cols-3">
+          <button class="chip-btn ${state.preset === "iso" ? "active" : ""}" id="s1-v-iso">3D 斜视</button>
+          <button class="chip-btn ${state.preset === "front" ? "active" : ""}" id="s1-v-front">正视标尺</button>
+          <button class="chip-btn ${state.preset === "floor" ? "active" : ""}" id="s1-v-floor">低位看触地</button>
+        </div>
+      </div>
+
+      <div class="answer-card ${guessOn ? "veiled" : ""}">
+        ${guessOn ? `
+          <div class="veil-cover">
+            <div class="veil-title">🤔 先猜后验：测速度应选纸锥 A 还是 B？</div>
+            <div class="veil-sub">先问金琦：① 释放时对齐锥尖还是锥口？② 选 A 还是 B 测时间误差更小？③ 直接用这两只纸锥研究“锥角影响快慢”有什么漏洞？</div>
+            <button class="reveal-btn" id="s1-reveal">揭晓结论与公式</button>
+          </div>
+        ` : `
+          <div class="formula-line">
+            A（大锥角）：h=${p.hA.toFixed(2)}m, t=${tA.toFixed(2)}s → v≈0.75 m/s <span class="tag-ok">慢·好计时</span><br>
+            B（小锥角）：h=${p.hB.toFixed(2)}m, t=${tB.toFixed(2)}s → v≈1.50 m/s <span class="tag-bad">快·误差大</span>
+          </div>
+          <div class="explain-txt">
+            <strong>① 释放对齐：</strong>必须<strong>锥尖齐平（图乙）</strong>，因为着地是锥尖先碰地！<br>
+            <strong>② 减小测时误差：</strong>选<strong>大锥角 A</strong>（空气阻力大、下落慢、时间长）+ 适当增大释放高度。<br>
+            <strong>③ 终极暗牌（Q11(4)）：</strong>剪去的扇形大小不同 → <strong>两纸锥质量不同</strong>，未控制变量！
+          </div>
+          <div class="slogan-box">💡 锥尖对齐看触地 · 大角慢落减误差 · 剪去不等质量变</div>
+        `}
+      </div>
+    `;
+
+    document.getElementById("s1-tip").onclick = () => { state.alignMode = "tip"; state.running = false; state.simT = 0; updateConePositions(); renderControls(); };
+    document.getElementById("s1-rim").onclick = () => { state.alignMode = "rim"; state.running = false; state.simT = 0; updateConePositions(); renderControls(); };
+    document.getElementById("s1-h").oninput = (e) => { state.heightM = parseFloat(e.target.value); state.running = false; state.simT = 0; updateConePositions(); renderControls(); };
+    document.getElementById("s1-drop").onclick = () => {
+      const p2 = getParams();
+      if (!state.running && state.simT >= Math.max(p2.tEndA, p2.tEndB) - 0.01) state.simT = 0;
+      state.running = !state.running;
+      lastTs = performance.now();
+      renderControls();
+    };
+    document.getElementById("s1-slow").onclick = () => { state.speedScale = state.speedScale < 1 ? 1.0 : 0.4; renderControls(); };
+    document.getElementById("s1-reset").onclick = () => { state.running = false; state.simT = 0; updateConePositions(); renderControls(); };
+    document.getElementById("s1-v-iso").onclick = () => { state.preset = "iso"; rig.flyTo(0.34, 1.38, 9.2, new THREE.Vector3(-0.15, 0.15, 0)); renderControls(); };
+    document.getElementById("s1-v-front").onclick = () => { state.preset = "front"; rig.flyTo(0.0, 1.57, 8.8, new THREE.Vector3(-0.35, 0.05, 0)); renderControls(); };
+    document.getElementById("s1-v-floor").onclick = () => { state.preset = "floor"; rig.flyTo(0.18, 1.48, 6.2, new THREE.Vector3(0.0, -1.55, 0)); renderControls(); };
+    const rev = document.getElementById("s1-reveal");
+    if (rev) rev.onclick = () => { state.revealed = true; renderControls(); };
+  }
+
+  function tick(ts) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    if (state.running) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000) * state.speedScale;
+      lastTs = ts;
+      const p = getParams();
+      state.simT += dt;
+      const maxT = Math.max(p.tEndA, p.tEndB);
+      if (state.simT >= maxT) {
+        state.simT = maxT;
+        state.running = false;
+        renderControls();
+      }
+      updateConePositions();
+    } else {
+      lastTs = ts;
+    }
+    rig.update();
+    renderer.render(scene, camera);
+    updatePins();
+  }
+
+  return {
+    mount(stageCard, ctrlCard) {
+      disposed = false;
+      ctrlEl = ctrlCard;
+      stageCard.innerHTML = `
+        <div class="stage-topbar">
+          <span class="pill-tag tag-3d">真 3D 实验室 · 单指旋转 / 双指缩放</span>
+          <span class="stage-sub">原书活动 5.2/5.3 · Q11 纸锥释放对齐与测速误差</span>
+        </div>
+        <div class="canvas-wrap-3d" id="s1-3d"></div>
+        <div class="pin-layer" id="s1-pins"></div>
+      `;
+      stageEl = document.getElementById("s1-3d");
+      overlayEl = document.getElementById("s1-pins");
+      buildScene();
+      renderControls();
+      lastTs = performance.now();
+      tick(lastTs);
+    },
+    unmount() {
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      if (renderer) renderer.dispose();
+    },
+    setState(patch) { Object.assign(state, patch); updateConePositions(); renderControls(); },
+    onResize() {
+      if (!renderer || !stageEl) return;
+      const w = stageEl.clientWidth || 720, h = stageEl.clientHeight || 465;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+  };
+})();
+
+
+const Station2 = (() => {
+  let cTop, cBot, ctrlEl;
+  let rafId = 0, lastTs = 0, disposed = false;
+  let draggingDial = false;
+
+  const state = {
+    speedKmh: 90,          // 0..240 km/h (Q8 default 90 km/h = 25 m/s)
+    // Interval speed trap (Suzhou -> Shanghai 70 km, limit 120 km/h)
+    scenario: "suzhou70",  // "suzhou70" (70km in 30min -> 140km/h over!) | "mixed" (first half 160, second half 96 -> avg 120!) | "safe90" (45km at 90km/h -> 30min)
+    prog: 0,               // 0..1 along highway
+    playing: false,
+    revealed: false
+  };
+
+  function getTrapSpec() {
+    if (state.scenario === "suzhou70") {
+      return {
+        title: "原书 p.134 苏州→上海区间测速（70 km，限速 120 km/h）",
+        distKm: 70, limitKmh: 120,
+        tTotalMin: 30, // 9:00 -> 9:30
+        v1Kmh: 140, v2Kmh: 140,
+        avgKmh: 140,
+        startClock: "09:00", endClock: "09:30",
+        over: true,
+        note: "30 min = 0.5 h，区间平均速度 v = 70 / 0.5 = 140 km/h > 120 km/h → 必罚超速！"
+      };
+    }
+    if (state.scenario === "mixed") {
+      // First 35 km at 160 km/h (13.125 min), second 35 km at 96 km/h (21.875 min) -> total 35 min -> avg 120 km/h!
+      return {
+        title: "暗牌演练：前半程飙到 160 km/h，后半程踩刹车降到 96 km/h（70 km）",
+        distKm: 70, limitKmh: 120,
+        tTotalMin: 35,
+        v1Kmh: 160, v2Kmh: 96,
+        avgKmh: 120,
+        startClock: "09:00", endClock: "09:35",
+        over: false,
+        note: "区间测速只看总路程÷总时间：v平均 = 70 / (35/60) = 120 km/h（未超区间均速，但前半程瞬时超速仍危险！注意：绝不是 (160+96)/2=128！）"
+      };
+    }
+    return {
+      title: "A 卷 Q8 沪宁高速：距苏州 45 km，保持 90 km/h 匀速行驶",
+      distKm: 45, limitKmh: 120,
+      tTotalMin: 30,
+      v1Kmh: 90, v2Kmh: 90,
+      avgKmh: 90,
+      startClock: "10:00", endClock: "10:30",
+      over: false,
+      note: "配套常用单位直接算：t = 45 km / 90 km/h = 0.5 h = 30 min（防坑：题目最后问的是 min 不是 h！）"
+    };
+  }
+
+  function drawTop() {
+    if (!cTop) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cTop.clientWidth || 720, H = cTop.clientHeight || 225;
+    cTop.width = Math.round(W * dpr); cTop.height = Math.round(H * dpr);
+    const ctx = cTop.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 13.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("① 汽车速度表 & 单位换算桥（手指可直接在表盘上拨动指针！）", 14, 22);
+
+    // Speedometer on left
+    const cx = Math.min(165, W * 0.25), cy = H * 0.57, r = Math.min(82, H * 0.38);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#334155";
+    ctx.stroke();
+
+    // Red overspeed arc > 120 km/h
+    const ang0 = (135 * Math.PI) / 180;
+    const ang120 = ((135 + 135) * Math.PI) / 180;
+    const ang240 = ((135 + 270) * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 3, ang120, ang240);
+    ctx.strokeStyle = "rgba(225, 29, 72, 0.22)";
+    ctx.lineWidth = 10;
+    ctx.stroke();
+
+    for (let v = 0; v <= 240; v += 10) {
+      const a = ((135 + (v / 240) * 270) * Math.PI) / 180;
+      const maj = v % 20 === 0;
+      const r1 = r - 2, r2 = r - (maj ? 13 : 8);
+      ctx.beginPath();
+      ctx.moveTo(cx + r1 * Math.cos(a), cy + r1 * Math.sin(a));
+      ctx.lineTo(cx + r2 * Math.cos(a), cy + r2 * Math.sin(a));
+      ctx.strokeStyle = v > 120 ? "#e11d48" : "#0f172a";
+      ctx.lineWidth = maj ? 2.2 : 1.1;
+      ctx.stroke();
+      if (v % 40 === 0) {
+        const rl = r - 25;
+        ctx.fillStyle = v > 120 ? "#be123c" : "#1e293b";
+        ctx.font = "bold 10.5px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(v), cx + rl * Math.cos(a), cy + rl * Math.sin(a) + 4);
+      }
+    }
+
+    // Needle
+    const pa = ((135 + (state.speedKmh / 240) * 270) * Math.PI) / 180;
+    ctx.beginPath();
+    ctx.moveTo(cx - 12 * Math.cos(pa), cy - 12 * Math.sin(pa));
+    ctx.lineTo(cx + (r - 14) * Math.cos(pa), cy + (r - 14) * Math.sin(pa));
+    ctx.strokeStyle = "#e11d48";
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#0f172a";
+    ctx.fill();
+
+    ctx.fillStyle = "#0284c7";
+    ctx.font = "bold 13px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(Math.round(state.speedKmh) + " km/h", cx, cy + r * 0.56);
+    ctx.restore();
+
+    // Right side: Live 3-unit conversion bridge cards
+    const bx = cx + r + 32;
+    const bw = Math.max(220, W - bx - 16);
+    const vKmh = state.speedKmh;
+    const vMs = vKmh / 3.6;
+    const vKmMin = vKmh / 60;
+
+    // Top bridge: km/h <-> m/s
+    const drawBox = (x, y, w, h, label, val, bg, border, col) => {
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, x + w / 2, y + 19);
+      ctx.fillStyle = col;
+      ctx.font = "bold 19px ui-monospace, Consolas, monospace";
+      ctx.fillText(val, x + w / 2, y + 44);
+    };
+
+    const cardW = (bw - 68) / 2;
+    drawBox(bx, 42, cardW, 58, "常用单位（速度表）", vKmh.toFixed(0) + " km/h", "#e0f2fe", "#0284c7", "#0369a1");
+    drawBox(bx + cardW + 68, 42, cardW, 58, "国际单位（SI）", vMs.toFixed(1) + " m/s", "#dcfce7", "#059669", "#047857");
+
+    // Bidirectional arrows between boxes
+    const ax1 = bx + cardW + 6, ax2 = bx + cardW + 62;
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("÷ 3.6 →", (ax1 + ax2) / 2, 64);
+    ctx.fillText("← × 3.6", (ax1 + ax2) / 2, 86);
+
+    // Bottom trap card: km/min & cm/s (breaks Q2 rain swift trap!)
+    const by2 = 114;
+    ctx.fillStyle = "#fffbeb";
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(bx, by2, bw, 84, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#92400e";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("⚡ 同等速度的“伪装马甲”（专破 Q2 换算暗牌）：", bx + 12, by2 + 22);
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 13.5px ui-monospace, Consolas, monospace";
+    ctx.fillText(`• ${vKmMin.toFixed(2)} km/min    • ${(vMs * 100).toFixed(0)} cm/s`, bx + 12, by2 + 48);
+    ctx.fillStyle = "#b45309";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText("记忆锚点：36 km/h = 10 m/s ｜ 72 = 20 ｜ 90 = 25 ｜ 108 = 30", bx + 12, by2 + 71);
+  }
+
+  function drawBottom() {
+    if (!cBot) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cBot.clientWidth || 720, H = cBot.clientHeight || 225;
+    cBot.width = Math.round(W * dpr); cBot.height = Math.round(H * dpr);
+    const ctx = cBot.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    const spec = getTrapSpec();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 13.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText("② " + spec.title, 14, 22);
+
+    const xL = 56, xR = W - 56, roadY = 122;
+    const roadW = xR - xL;
+
+    // Highway asphalt
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath(); ctx.roundRect(xL - 18, roadY - 22, roadW + 36, 44, 8); ctx.fill();
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Dashed centerline
+    ctx.save();
+    ctx.setLineDash([12, 10]);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(xL - 10, roadY); ctx.lineTo(xR + 10, roadY); ctx.stroke();
+    ctx.restore();
+
+    // Start & End Gantry Cameras
+    for (const [gx, lbl, clk] of [[xL, "起点抓拍", spec.startClock], [xR, "终点抓拍", spec.endClock]]) {
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(gx, roadY - 22); ctx.lineTo(gx, roadY - 62); ctx.stroke();
+      ctx.fillStyle = "#0284c7";
+      ctx.beginPath(); ctx.roundRect(gx - 34, roadY - 78, 68, 22, 5); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 10.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(lbl, gx, roadY - 63);
+      ctx.fillStyle = "#334155";
+      ctx.font = "bold 11.5px ui-monospace, monospace";
+      ctx.fillText(clk, gx, roadY + 38);
+    }
+
+    // Limit sign in center top (raised cleanly above car speed pill)
+    ctx.beginPath();
+    ctx.arc((xL + xR) / 2, roadY - 68, 17, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.lineWidth = 3.8; ctx.strokeStyle = "#e11d48"; ctx.stroke();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 11.5px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(String(spec.limitKmh), (xL + xR) / 2, roadY - 64);
+
+    // Distance bracket below
+    ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xL, roadY + 52); ctx.lineTo(xR, roadY + 52); ctx.stroke();
+    ctx.fillStyle = "#0369a1";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`区间总路程 s = ${spec.distKm} km　｜　总用时 t = ${spec.tTotalMin} min = ${(spec.tTotalMin / 60).toFixed(2)} h`, (xL + xR) / 2, roadY + 70);
+
+    // Compute car position based on time progress state.prog (0..1)
+    let fracDist = state.prog;
+    let curV = spec.v1Kmh;
+    if (state.scenario === "mixed") {
+      // Half distance (35km) at 160 takes 13.125/35 = 0.375 of total time!
+      const tSplit = 13.125 / 35.0;
+      if (state.prog <= tSplit) {
+        fracDist = (state.prog / tSplit) * 0.5;
+        curV = 160;
+      } else {
+        fracDist = 0.5 + ((state.prog - tSplit) / (1 - tSplit)) * 0.5;
+        curV = 96;
+      }
+      // Midpoint marker
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = "#d97706";
+      ctx.beginPath(); ctx.moveTo((xL + xR) / 2, roadY - 26); ctx.lineTo((xL + xR) / 2, roadY + 26); ctx.stroke();
+      ctx.restore();
+    }
+
+    const carX = xL + fracDist * roadW;
+    // Draw car
+    ctx.fillStyle = curV > spec.limitKmh ? "#e11d48" : "#0284c7";
+    ctx.beginPath(); ctx.roundRect(carX - 20, roadY - 12, 40, 22, 6); ctx.fill();
+    ctx.fillStyle = "#e0f2fe";
+    ctx.fillRect(carX + 4, roadY - 9, 10, 16);
+    // Live speed bubble above car
+    ctx.fillStyle = curV > spec.limitKmh ? "#ffe4e6" : "#e0f2fe";
+    ctx.strokeStyle = curV > spec.limitKmh ? "#e11d48" : "#0284c7";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(carX - 42, roadY - 38, 84, 20, 99); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = curV > spec.limitKmh ? "#be123c" : "#0369a1";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(curV + " km/h", carX, roadY - 24);
+  }
+
+  function bindDialDrag() {
+    const updateFromEvt = (e) => {
+      const rect = cTop.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const cx = Math.min(165, rect.width * 0.25), cy = rect.height * 0.57;
+      let deg = (Math.atan2(y - cy, x - cx) * 180) / Math.PI; // -180..180
+      if (deg < 0) deg += 360;
+      // Map 135..405 (wraps past 360 to 45)
+      let rel = deg - 135;
+      if (rel < -45) rel += 360;
+      rel = Math.max(0, Math.min(270, rel));
+      state.speedKmh = Math.round((rel / 270) * 240 / 5) * 5;
+      drawTop();
+      renderControls();
+    };
+    cTop.addEventListener("pointerdown", (e) => {
+      const rect = cTop.getBoundingClientRect();
+      const cx = Math.min(165, rect.width * 0.25);
+      if (e.clientX - rect.left < cx + 100) {
+        draggingDial = true;
+        cTop.setPointerCapture(e.pointerId);
+        updateFromEvt(e);
+      }
+    });
+    cTop.addEventListener("pointermove", (e) => { if (draggingDial) updateFromEvt(e); });
+    const stop = () => { draggingDial = false; };
+    cTop.addEventListener("pointerup", stop);
+    cTop.addEventListener("pointercancel", stop);
+  }
+
+  function renderControls() {
+    const spec = getTrapSpec();
+    const guessOn = window.LAB_V2 && window.LAB_V2.isGuessMode() && !state.revealed;
+    ctrlEl.innerHTML = `
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>1. 速度表快速预设（A 卷真题数值）</span><span class="val-blue">${state.speedKmh} km/h</span></div>
+        <input type="range" id="s2-spd" min="0" max="240" step="2" value="${state.speedKmh}">
+        <div class="btn-row cols-2" style="margin-top:6px;">
+          <button class="chip-btn ${state.speedKmh === 90 ? "active" : ""}" id="s2-p90">Q8: 90 km/h (25 m/s)</button>
+          <button class="chip-btn ${state.speedKmh === 108 ? "active" : ""}" id="s2-p108">Q2: 108 km/h (30 m/s)</button>
+          <button class="chip-btn ${state.speedKmh === 144 ? "active" : ""}" id="s2-p144">Q2雨燕: 2.4 km/min</button>
+          <button class="chip-btn ${state.speedKmh === 72 ? "active" : ""}" id="s2-p72">Q4大巴: 72 km/h</button>
+        </div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>2. 沪宁高速区间测速演练</span></div>
+        <div class="btn-row cols-3">
+          <button class="chip-btn ${state.scenario === "suzhou70" ? "danger active" : ""}" id="s2-sc1">苏州70km</button>
+          <button class="chip-btn ${state.scenario === "mixed" ? "warn active" : ""}" id="s2-sc2">先飙后刹</button>
+          <button class="chip-btn ${state.scenario === "safe90" ? "active" : ""}" id="s2-sc3">Q8:45km</button>
+        </div>
+        <div class="btn-row cols-2" style="margin-top:7px;">
+          <button class="action-btn" id="s2-play">${state.playing ? "⏸ 暂停发车" : "▶ 发车抓拍"}</button>
+          <button class="chip-btn" id="s2-rst">↺ 回到起点</button>
+        </div>
+      </div>
+
+      <div class="answer-card ${guessOn ? "veiled" : ""}">
+        ${guessOn ? `
+          <div class="veil-cover">
+            <div class="veil-title">🤔 先猜后验：这辆车会被区间测速罚款吗？</div>
+            <div class="veil-sub">特别是切到“先飙 160 后刹 96”时，先让金琦猜平均速度是不是 (160+96)÷2 = 128 km/h！</div>
+            <button class="reveal-btn" id="s2-rev">揭晓精确算式</button>
+          </div>
+        ` : `
+          <div class="formula-line">
+            v平均 = s总 / t总 = ${spec.distKm} km / ${(spec.tTotalMin/60).toFixed(2)} h = ${spec.avgKmh} km/h
+            ${spec.over ? '<span class="tag-bad">超速处罚</span>' : '<span class="tag-ok">未超均速</span>'}
+          </div>
+          <div class="explain-txt">${spec.note}</div>
+          <div class="slogan-box">💡 换算记住 ÷3.6 · 均速死守 s总 ÷ t总（绝不是速度相加÷2）</div>
+        `}
+      </div>
+    `;
+
+    document.getElementById("s2-spd").oninput = (e) => { state.speedKmh = Number(e.target.value); drawTop(); renderControls(); };
+    document.getElementById("s2-p90").onclick = () => { state.speedKmh = 90; drawTop(); renderControls(); };
+    document.getElementById("s2-p108").onclick = () => { state.speedKmh = 108; drawTop(); renderControls(); };
+    document.getElementById("s2-p144").onclick = () => { state.speedKmh = 144; drawTop(); renderControls(); };
+    document.getElementById("s2-p72").onclick = () => { state.speedKmh = 72; drawTop(); renderControls(); };
+    document.getElementById("s2-sc1").onclick = () => { state.scenario = "suzhou70"; state.prog = 0; state.playing = false; drawBottom(); renderControls(); };
+    document.getElementById("s2-sc2").onclick = () => { state.scenario = "mixed"; state.prog = 0; state.playing = false; drawBottom(); renderControls(); };
+    document.getElementById("s2-sc3").onclick = () => { state.scenario = "safe90"; state.speedKmh = 90; state.prog = 0; state.playing = false; drawTop(); drawBottom(); renderControls(); };
+    document.getElementById("s2-play").onclick = () => { if (state.prog >= 0.99) state.prog = 0; state.playing = !state.playing; lastTs = performance.now(); renderControls(); };
+    document.getElementById("s2-rst").onclick = () => { state.playing = false; state.prog = 0; drawBottom(); renderControls(); };
+    const rev = document.getElementById("s2-rev");
+    if (rev) rev.onclick = () => { state.revealed = true; renderControls(); };
+  }
+
+  function tick(ts) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    if (state.playing) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      state.prog += dt / 5.5;
+      if (state.prog >= 1) { state.prog = 1; state.playing = false; renderControls(); }
+      drawBottom();
+    }
+    lastTs = ts;
+  }
+
+  return {
+    mount(stageCard, ctrlCard) {
+      disposed = false; ctrlEl = ctrlCard;
+      stageCard.innerHTML = `
+        <div class="stage-topbar">
+          <span class="pill-tag tag-2d">亮色 2D 交互 · 拨指针 + 发车抓拍</span>
+          <span class="stage-sub">原书 p.132/134 · 单位换算桥 & 沪宁高速区间测速</span>
+        </div>
+        <div class="stack-2d">
+          <canvas class="canvas-2d interactive-canvas" id="s2-top"></canvas>
+          <canvas class="canvas-2d" id="s2-bot"></canvas>
+        </div>
+      `;
+      cTop = document.getElementById("s2-top");
+      cBot = document.getElementById("s2-bot");
+      bindDialDrag();
+      drawTop(); drawBottom(); renderControls();
+      lastTs = performance.now();
+      tick(lastTs);
+    },
+    unmount() { disposed = true; cancelAnimationFrame(rafId); },
+    setState(patch) { Object.assign(state, patch); drawTop(); drawBottom(); renderControls(); },
+    onResize() { drawTop(); drawBottom(); }
+  };
+})();
+
+
+const Station3 = (() => {
+  let canvas, ctrlEl;
+  let rafId = 0, lastTs = 0, disposed = false;
+  let dragging = false;
+
+  const state = {
+    mode: "pass",      // "pass" (完全通过 L隧+L车) | "inside" (全部在内 L隧-L车)
+    tunnelLen: 2100,   // m
+    trainLen: 300,     // m
+    speedMs: 60,       // m/s (216 km/h)
+    prog: 0.0,         // 0..1
+    playing: false,
+    revealed: false
+  };
+
+  function getMath() {
+    const sDist = state.mode === "pass" ? (state.tunnelLen + state.trainLen) : Math.max(200, state.tunnelLen - state.trainLen);
+    const tTotal = sDist / state.speedMs;
+    const tNow = state.prog * tTotal;
+    // Coordinate system: tunnel spans x = [0, tunnelLen]
+    // In "pass" mode: train HEAD starts at x = 0 (entering), ends at x = tunnelLen + trainLen (tail exits)
+    // In "inside" mode: train HEAD starts at x = trainLen (tail just entered), ends at x = tunnelLen (head just exits)
+    const headStart = state.mode === "pass" ? 0 : state.trainLen;
+    const headNow = headStart + state.prog * sDist;
+    const tailNow = headNow - state.trainLen;
+    return { sDist, tTotal, tNow, headStart, headNow, tailNow };
+  }
+
+  function draw() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.clientWidth || 720, H = canvas.clientHeight || 455;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    const m = getMath();
+    // Map world x in [-trainLen - 120, tunnelLen + trainLen + 120] to canvas [36, W - 36]
+    const wMin = -state.trainLen - 150;
+    const wMax = state.tunnelLen + state.trainLen + 150;
+    const toX = (wx) => 36 + ((wx - wMin) / (wMax - wMin)) * (W - 72);
+
+    // Title banner inside canvas
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "left";
+    const modeTitle = state.mode === "pass"
+      ? "模式①：完全通过隧道（车头进洞 → 车尾出洞，手指可直接左右拖高铁！）"
+      : "模式②：全部在隧道内（车尾刚进洞 → 车头刚出洞，手指可直接左右拖高铁！）";
+    ctx.fillText(modeTitle, 16, 26);
+
+    // Mountain / Tunnel cross-section
+    const trackY = 205;
+    const tx0 = toX(0), tx1 = toX(state.tunnelLen);
+    const tunW = tx1 - tx0;
+
+    // Sky & ground backdrop
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(14, 42, W - 28, 200);
+
+    // Mountain arch silhouette over tunnel (translucent X-ray view so train is visible inside!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(tx0 - 38, trackY + 14);
+    ctx.quadraticCurveTo(tx0 + tunW * 0.25, 58, tx0 + tunW * 0.5, 54);
+    ctx.quadraticCurveTo(tx0 + tunW * 0.75, 58, tx1 + 38, trackY + 14);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.fill();
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+
+    // Tunnel X-ray cut tube
+    ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(tx0, trackY - 42, tunW, 56, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Tunnel portals vertical dashed lines
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tx0, 74); ctx.lineTo(tx0, 355);
+    ctx.moveTo(tx1, 74); ctx.lineTo(tx1, 355);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("洞口左（0 m）", tx0, 68);
+    ctx.fillText(`洞口右（${state.tunnelLen} m）`, tx1, 68);
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillText(`隧道全长 L隧 = ${state.tunnelLen} m`, (tx0 + tx1) / 2, trackY - 52);
+
+    // Railway track
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(22, trackY + 14); ctx.lineTo(W - 22, trackY + 14);
+    ctx.stroke();
+
+    // Ghost start & end silhouettes of train (for crystal-clear geometric comparison!)
+    const drawGhostTrain = (headWorldX, label) => {
+      const gx0 = toX(headWorldX - state.trainLen), gx1 = toX(headWorldX);
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.fillStyle = "rgba(2, 132, 199, 0.10)";
+      ctx.strokeStyle = "rgba(2, 132, 199, 0.55)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(gx0, trackY - 24, gx1 - gx0, 34, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 10.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(label, (gx0 + gx1) / 2, trackY + 31);
+    };
+    drawGhostTrain(m.headStart, "起点姿态");
+    drawGhostTrain(m.headStart + m.sDist, "终点姿态");
+
+    // Live Train body
+    const hx = toX(m.headNow), tx = toX(m.tailNow);
+    const trW = Math.max(24, hx - tx);
+    ctx.fillStyle = "#0284c7";
+    ctx.strokeStyle = "#0369a1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(tx, trackY - 24, trW, 34, [4, 14, 4, 4]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Train windows stripe
+    ctx.fillStyle = "#e0f2fe";
+    ctx.fillRect(tx + 5, trackY - 17, Math.max(8, trW - 14), 10);
+
+    // RED dot = Train HEAD (the single reference point!) & BLUE dot = Train TAIL
+    ctx.beginPath(); ctx.arc(hx, trackY - 7, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#e11d48"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(tx, trackY - 7, 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#0f172a"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+
+    ctx.fillStyle = "#e11d48";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🔴 车头", hx, trackY - 30);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillText("⚫ 车尾", tx, trackY - 30);
+
+    // === GEOMETRIC SEGMENT BREAKDOWN BELOW TRACK (The heart of "画图建模"!) ===
+    const gy1 = 278;
+    const xHeadStart = toX(m.headStart);
+    const xHeadEnd = toX(m.headStart + m.sDist);
+    const colMain = state.mode === "pass" ? "#e11d48" : "#059669";
+
+    // Full path bracket of the RED HEAD DOT
+    ctx.strokeStyle = colMain;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(xHeadStart, gy1); ctx.lineTo(xHeadEnd, gy1);
+    ctx.moveTo(xHeadStart, gy1 - 8); ctx.lineTo(xHeadStart, gy1 + 8);
+    ctx.moveTo(xHeadEnd, gy1 - 8); ctx.lineTo(xHeadEnd, gy1 + 8);
+    ctx.stroke();
+
+    // Live progress highlight bar along head path
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(xHeadStart, gy1); ctx.lineTo(hx, gy1);
+    ctx.stroke();
+
+    ctx.fillStyle = colMain;
+    ctx.font = "bold 14px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    const eqTxt = state.mode === "pass"
+      ? `🔴 车头走过的总路程 s₁ = L隧 + L车 = ${state.tunnelLen} + ${state.trainLen} = ${m.sDist} m`
+      : `🔴 车头走过的总路程 s₂ = L隧 − L车 = ${state.tunnelLen} − ${state.trainLen} = ${m.sDist} m`;
+    ctx.fillText(eqTxt, (xHeadStart + xHeadEnd) / 2, gy1 + 26);
+
+    // Sub-segments showing Tunnel vs Train length clearly
+    const gy2 = 342;
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tx0, gy2); ctx.lineTo(tx1, gy2);
+    ctx.moveTo(tx0, gy2 - 6); ctx.lineTo(tx0, gy2 + 6);
+    ctx.moveTo(tx1, gy2 - 6); ctx.lineTo(tx1, gy2 + 6);
+    ctx.stroke();
+    ctx.fillStyle = "#475569";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`L隧 = ${state.tunnelLen} m`, (tx0 + tx1) / 2, gy2 + 19);
+
+    if (state.mode === "pass") {
+      // Extra +L车 segment to the right of tunnel
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(tx1, gy2); ctx.lineTo(xHeadEnd, gy2);
+      ctx.moveTo(xHeadEnd, gy2 - 6); ctx.lineTo(xHeadEnd, gy2 + 6);
+      ctx.stroke();
+      ctx.fillStyle = "#0284c7";
+      ctx.fillText(`+L车=${state.trainLen}m`, (tx1 + xHeadEnd) / 2, gy2 + 19);
+    } else {
+      // Excluded -L车 segment at start of tunnel
+      ctx.strokeStyle = "#e11d48";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(tx0, gy2); ctx.lineTo(xHeadStart, gy2);
+      ctx.moveTo(xHeadStart, gy2 - 6); ctx.lineTo(xHeadStart, gy2 + 6);
+      ctx.stroke();
+      ctx.fillStyle = "#e11d48";
+      ctx.fillText(`−L车=${state.trainLen}m`, (tx0 + xHeadStart) / 2, gy2 + 19);
+    }
+
+    // Live stopwatch readout bar at bottom
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(16, H - 56, W - 32, 42, 10); ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 13.5px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      `⏱ t = ${m.tNow.toFixed(1)} s / ${m.tTotal.toFixed(1)} s　｜　已走路程 = ${(m.sDist * state.prog).toFixed(0)} m　｜　v = ${state.speedMs} m/s (${(state.speedMs * 3.6).toFixed(0)} km/h)`,
+      W / 2, H - 30
+    );
+  }
+
+  function bindDrag() {
+    const setFromClientX = (clientX) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const m = getMath();
+      const wMin = -state.trainLen - 150, wMax = state.tunnelLen + state.trainLen + 150;
+      const toX = (wx) => 36 + ((wx - wMin) / (wMax - wMin)) * (rect.width - 72);
+      const x0 = toX(m.headStart), x1 = toX(m.headStart + m.sDist);
+      state.prog = Math.max(0, Math.min(1, (x - x0) / Math.max(10, x1 - x0)));
+      state.playing = false;
+      draw();
+      renderControls();
+    };
+    canvas.addEventListener("pointerdown", (e) => { dragging = true; canvas.setPointerCapture(e.pointerId); setFromClientX(e.clientX); });
+    canvas.addEventListener("pointermove", (e) => { if (dragging) setFromClientX(e.clientX); });
+    const stop = () => { dragging = false; };
+    canvas.addEventListener("pointerup", stop);
+    canvas.addEventListener("pointercancel", stop);
+  }
+
+  function renderControls() {
+    const m = getMath();
+    const guessOn = window.LAB_V2 && window.LAB_V2.isGuessMode() && !state.revealed;
+    ctrlEl.innerHTML = `
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>1. 切换过隧道模型（破 Q12(1)(2)）</span></div>
+        <div class="btn-row cols-2">
+          <button class="chip-btn ${state.mode === "pass" ? "danger active" : ""}" id="s3-pass">① 完全通过（+车长）</button>
+          <button class="chip-btn ${state.mode === "inside" ? "active" : ""}" id="s3-in">② 全部在内（−车长）</button>
+        </div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>2. 拖动时间轴（或直拽画面高铁）</span><span class="val-blue">${m.tNow.toFixed(1)} s</span></div>
+        <input type="range" id="s3-prog" min="0" max="1" step="0.005" value="${state.prog}">
+        <div class="btn-row cols-3" style="margin-top:6px;">
+          <button class="action-btn" id="s3-play">${state.playing ? "⏸ 暂停" : "▶ 自动行驶"}</button>
+          <button class="chip-btn" id="s3-end">⏭ 直接看终点</button>
+          <button class="chip-btn" id="s3-rst">↺ 起点</button>
+        </div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>3. 改变车长 L车（体验为什么不能忽略）</span><span class="val-amber">${state.trainLen} m</span></div>
+        <input type="range" id="s3-lcar" min="100" max="600" step="50" value="${state.trainLen}">
+        <div class="mini-tip">当前 A 卷原题参数：L隧 = 2100 m，L车 = 300 m，v = 60 m/s（216 km/h）。</div>
+      </div>
+
+      <div class="answer-card ${guessOn ? "veiled" : ""}">
+        ${guessOn ? `
+          <div class="veil-cover">
+            <div class="veil-title">🤔 先猜后验：盯着红色车头，它走了多远？</div>
+            <div class="veil-sub">让金琦直接用手把高铁从起点拖到终点，再说出路程是 L隧、L隧+L车，还是 L隧−L车！</div>
+            <button class="reveal-btn" id="s3-rev">揭晓公式与时间</button>
+          </div>
+        ` : `
+          <div class="formula-line">
+            s = ${state.mode === "pass" ? "L隧 + L车" : "L隧 − L车"} = ${m.sDist} m<br>
+            t = s / v = ${m.sDist} / ${state.speedMs} = ${m.tTotal.toFixed(1)} s <span class="tag-ok">${state.mode === "pass" ? "完全通过" : "全部在内"}</span>
+          </div>
+          <div class="explain-txt">
+            <strong>画图建模绝招：</strong>把整列高铁简化成<strong>红点（车头）</strong>，标出“开始计时的车头位置”和“结束计时的车头位置”，两红点间距就是真实路程！
+          </div>
+          <div class="slogan-box">💡 盯死红点画线段 · 完全通过加车长 · 全部在内减车长</div>
+        `}
+      </div>
+    `;
+
+    document.getElementById("s3-pass").onclick = () => { state.mode = "pass"; state.prog = 0; state.playing = false; draw(); renderControls(); };
+    document.getElementById("s3-in").onclick = () => { state.mode = "inside"; state.prog = 0; state.playing = false; draw(); renderControls(); };
+    document.getElementById("s3-prog").oninput = (e) => { state.prog = parseFloat(e.target.value); state.playing = false; draw(); renderControls(); };
+    document.getElementById("s3-play").onclick = () => { if (state.prog >= 0.99) state.prog = 0; state.playing = !state.playing; lastTs = performance.now(); renderControls(); };
+    document.getElementById("s3-end").onclick = () => { state.prog = 1; state.playing = false; draw(); renderControls(); };
+    document.getElementById("s3-rst").onclick = () => { state.prog = 0; state.playing = false; draw(); renderControls(); };
+    document.getElementById("s3-lcar").oninput = (e) => { state.trainLen = Number(e.target.value); draw(); renderControls(); };
+    const rev = document.getElementById("s3-rev");
+    if (rev) rev.onclick = () => { state.revealed = true; renderControls(); };
+  }
+
+  function tick(ts) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    if (state.playing) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      state.prog += dt / 5.0;
+      if (state.prog >= 1) { state.prog = 1; state.playing = false; renderControls(); }
+      draw();
+    }
+    lastTs = ts;
+  }
+
+  return {
+    mount(stageCard, ctrlCard) {
+      disposed = false; ctrlEl = ctrlCard;
+      stageCard.innerHTML = `
+        <div class="stage-topbar">
+          <span class="pill-tag tag-2d">亮色 2D 拖拽建模 · 手指左右拖高铁</span>
+          <span class="stage-sub">A 卷 Q12(1)(2) · 完全通过 vs 全部在隧道内</span>
+        </div>
+        <canvas class="canvas-2d interactive-canvas" id="s3-cv" style="flex:1;min-height:455px;"></canvas>
+      `;
+      canvas = document.getElementById("s3-cv");
+      bindDrag();
+      draw(); renderControls();
+      lastTs = performance.now();
+      tick(lastTs);
+    },
+    unmount() { disposed = true; cancelAnimationFrame(rafId); },
+    setState(patch) { Object.assign(state, patch); draw(); renderControls(); },
+    onResize() { draw(); }
+  };
+})();
+
+
+const Station4 = (() => {
+  let canvas, ctrlEl;
+  let rafId = 0, lastTs = 0, disposed = false;
+
+  const state = {
+    sceneMode: "echo",  // "echo" (Q12(3) 高铁鸣笛回声) | "sprint" (Q5 百米听枪声计时)
+    // Echo params (A卷 Q12(3) exact!)
+    vTrain: 60,         // m/s
+    vSound: 340,        // m/s
+    tEcho: 4.0,         // s -> d_horn = (340+60)*4/2 = 800 m, d_hear = (340-60)*4/2 = 560 m
+    tCur: 0.0,          // 0..tEcho (or 0..1.0 s for sprint)
+    playing: false,
+    revealed: false
+  };
+
+  function getEchoMath() {
+    const sCar = state.vTrain * state.tEcho;       // 240 m
+    const sSnd = state.vSound * state.tEcho;       // 1360 m
+    const dHorn = (sSnd + sCar) / 2;               // 800 m
+    const dHear = (sSnd - sCar) / 2;               // 560 m
+    const tHitCliff = dHorn / state.vSound;        // 800 / 340 = 2.353 s
+    return { sCar, sSnd, dHorn, dHear, tHitCliff };
+  }
+
+  function drawEcho(ctx, W, H) {
+    const m = getEchoMath();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("情景① Q12(3)：高铁驶向山崖鸣笛（t = 0 鸣笛，t = 4.0 s 车头收到回声）", 16, 26);
+
+    // World x: 0 = horn position A, dHorn (800 m) = cliff wall
+    const xL = 62, xCliff = W - 64;
+    const toX = (wx) => xL + (wx / m.dHorn) * (xCliff - xL);
+    const trackY = 178;
+
+    // Backdrop
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(14, 40, W - 28, 175);
+
+    // Cliff silhouette on right
+    ctx.fillStyle = "#94a3b8";
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(xCliff, trackY + 20);
+    ctx.lineTo(xCliff, 52);
+    ctx.lineTo(W - 20, 62);
+    ctx.lineTo(W - 20, trackY + 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("山", xCliff + 22, 112);
+    ctx.fillText("崖", xCliff + 22, 134);
+
+    // Track line
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(26, trackY + 18); ctx.lineTo(xCliff, trackY + 18);
+    ctx.stroke();
+
+    // Key position markers A (horn) and B (hear echo)
+    const xA = toX(0), xB = toX(m.sCar);
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(xA, 60); ctx.lineTo(xA, 365); ctx.stroke();
+    ctx.strokeStyle = "#e11d48";
+    ctx.beginPath(); ctx.moveTo(xB, 60); ctx.lineTo(xB, 365); ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#0284c7";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("A 鸣笛点", xA, 55);
+    ctx.fillStyle = "#e11d48";
+    ctx.fillText("B 听到回声点", xB, 55);
+
+    // Current train head x
+    const curTrainX = state.vTrain * state.tCur;
+    const txHead = toX(curTrainX);
+    // Draw train body (scaled neatly behind head)
+    const drawLen = 58;
+    ctx.fillStyle = "#0284c7";
+    ctx.strokeStyle = "#0369a1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(txHead - drawLen, trackY - 14, drawLen, 28, [4, 12, 4, 4]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(txHead, trackY, 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#e11d48"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+
+    // Sound wave path & wavefront animation!
+    const sndOutY = 104, sndBackY = 132;
+    // Outgoing sound ray (0 -> min(tCur, tHitCliff))
+    const outDist = Math.min(m.dHorn, state.vSound * state.tCur);
+    const xOut = toX(outDist);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(xA, sndOutY); ctx.lineTo(xOut, sndOutY); ctx.stroke();
+
+    if (state.tCur <= m.tHitCliff) {
+      // Rightward wavefront arcs
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        ctx.arc(xOut - k * 9, sndOutY, 10 + k * 4, -0.55, 0.55);
+        ctx.strokeStyle = k === 0 ? "#d97706" : "rgba(245, 158, 11, 0.45)";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#b45309";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🔊 声波冲向山崖 →", Math.max(xA + 55, xOut - 48), sndOutY - 14);
+    } else {
+      // Reflected sound ray (cliff -> leftward back to car!)
+      const backTime = state.tCur - m.tHitCliff;
+      const backDist = Math.min(m.dHear, state.vSound * backTime);
+      const xBack = toX(m.dHorn - backDist);
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(xCliff, sndOutY); ctx.lineTo(xCliff, sndBackY); ctx.lineTo(xBack, sndBackY);
+      ctx.stroke();
+      // Leftward wavefront arcs
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        ctx.arc(xBack + k * 9, sndBackY, 10 + k * 4, Math.PI - 0.55, Math.PI + 0.55);
+        ctx.strokeStyle = k === 0 ? "#e11d48" : "rgba(225, 29, 72, 0.45)";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#be123c";
+      ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("← 🔊 回声反射折返！", Math.min(xCliff - 65, xBack + 55), sndBackY - 12);
+    }
+
+    // === GEOMETRIC LINE SEGMENTS BELOW ===
+    // 1. s_car (A -> B)
+    const y1 = 248;
+    ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(xA, y1); ctx.lineTo(xB, y1);
+    ctx.moveTo(xA, y1 - 6); ctx.lineTo(xA, y1 + 6);
+    ctx.moveTo(xB, y1 - 6); ctx.lineTo(xB, y1 + 6);
+    ctx.stroke();
+    ctx.fillStyle = "#0369a1"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`s车 = ${m.sCar.toFixed(0)} m`, (xA + xB) / 2, y1 + 19);
+
+    // 2. TARGET d_hear (B -> Cliff)
+    ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(xB, y1); ctx.lineTo(xCliff, y1);
+    ctx.moveTo(xCliff, y1 - 6); ctx.lineTo(xCliff, y1 + 6);
+    ctx.stroke();
+    ctx.fillStyle = "#be123c"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText(`🎯 听到回声时距山崖 d听 = (s声 − s车)/2 = ${m.dHear.toFixed(0)} m`, (xB + xCliff) / 2, y1 + 19);
+
+    // 3. Full d_horn (A -> Cliff) for trap contrast
+    const y2 = 305;
+    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(xA, y2); ctx.lineTo(xCliff, y2);
+    ctx.moveTo(xA, y2 - 6); ctx.lineTo(xA, y2 + 6);
+    ctx.moveTo(xCliff, y2 - 6); ctx.lineTo(xCliff, y2 + 6);
+    ctx.stroke();
+    ctx.fillStyle = "#475569"; ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`对照坑：鸣笛时距山崖 d鸣 = (s声 + s车)/2 = ${m.dHorn.toFixed(0)} m（本题不是问这个！）`, (xA + xCliff) / 2, y2 + 19);
+
+    // Live telemetry bar
+    const curSnd = state.vSound * state.tCur;
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(16, H - 56, W - 32, 42, 10); ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 13px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      `⏱ t = ${state.tCur.toFixed(2)} s / ${state.tEcho.toFixed(1)} s　｜　高铁前进 ${curTrainX.toFixed(0)} m　｜　声波已走 ${curSnd.toFixed(0)} m`,
+      W / 2, H - 30
+    );
+  }
+
+  function drawSprint(ctx, W, H) {
+    // 100 m sprint: t in [0, 0.50 s] zoomed! Sound reaches 100 m at t = 100/340 = 0.294 s.
+    const tSoundArr = 100 / 340; // 0.2941 s
+    const tMax = 0.50;
+    const tNow = Math.min(tMax, state.tCur);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 14.5px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("情景② Q5：百米赛跑终点计时员“听枪声” vs “看白烟”慢放拆解", 16, 26);
+
+    const x0 = 64, x100 = W - 68, trackY = 195;
+    const toX = (m) => x0 + (m / 100) * (x100 - x0);
+
+    // Track lane
+    ctx.fillStyle = "#fef2f2";
+    ctx.strokeStyle = "#fca5a5";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x0 - 14, trackY - 26, (x100 - x0) + 28, 52, 10); ctx.fill(); ctx.stroke();
+
+    // Start & Finish lines
+    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x0, trackY - 36); ctx.lineTo(x0, trackY + 36);
+    ctx.moveTo(x100, trackY - 36); ctx.lineTo(x100, trackY + 36);
+    ctx.stroke();
+
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("起点 0 m（发令枪）", x0, trackY + 52);
+    ctx.fillText("终点 100 m（计时员）", x100, trackY + 52);
+
+    // Light flash (instant at t > 0!)
+    if (tNow > 0.001) {
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x0, trackY - 70); ctx.lineTo(x100, trackY - 70); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#0284c7";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText("⚡ 光（白烟）：t = 0.000 s 瞬间到达终点！看烟计时员立刻按表！", (x0 + x100) / 2, trackY - 82);
+    }
+
+    // Sound wave propagating at 340 m/s
+    const sndM = Math.min(100, 340 * tNow);
+    const xSnd = toX(sndM);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x0, trackY - 40); ctx.lineTo(xSnd, trackY - 40); ctx.stroke();
+    ctx.beginPath(); ctx.arc(xSnd, trackY - 40, 8, -0.7, 0.7);
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#b45309";
+    ctx.font = "bold 11.5px sans-serif";
+    ctx.fillText(`🔊 枪声已传 ${sndM.toFixed(1)} m`, Math.max(x0 + 60, Math.min(x100 - 60, xSnd)), trackY - 50);
+
+    // Runner accelerating at ~10 m/s
+    const runM = 10 * tNow;
+    const xRun = toX(runM);
+    ctx.beginPath(); ctx.arc(xRun, trackY, 11, 0, Math.PI * 2);
+    ctx.fillStyle = "#059669"; ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 11px sans-serif"; ctx.fillText("跑", xRun, trackY + 4);
+
+    // Dual stopwatches comparison card inside canvas
+    const tSmokeWatch = tNow;
+    const tSoundWatch = Math.max(0, tNow - tSoundArr);
+    const cy = 285;
+    const drawWatch = (x, w, title, val, sub, bg, bd, col) => {
+      ctx.fillStyle = bg; ctx.strokeStyle = bd; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x, cy, w, 86, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#334155"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(title, x + w / 2, cy + 22);
+      ctx.fillStyle = col; ctx.font = "bold 22px ui-monospace, Consolas, monospace";
+      ctx.fillText(val, x + w / 2, cy + 52);
+      ctx.fillStyle = "#64748b"; ctx.font = "bold 11px sans-serif";
+      ctx.fillText(sub, x + w / 2, cy + 74);
+    };
+    const bw = (W - 60) / 2;
+    drawWatch(20, bw, "👀 看白烟计时（真实成绩）", tSmokeWatch.toFixed(3) + " s", "t = 0.000 s 立刻开始计时", "#dcfce7", "#059669", "#047857");
+    drawWatch(40 + bw, bw, "👂 听枪声计时（偏快错表）", tSoundWatch.toFixed(3) + " s", tNow < tSoundArr ? "声音还没到！停表还没按！" : "已白白少记 0.294 s（成绩偏快！）", "#ffe4e6", "#e11d48", "#be123c");
+
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(16, H - 56, W - 32, 42, 10); ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 13px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`⏱ 真实已过 t = ${tNow.toFixed(3)} s　｜　声音跑完 100 m 需 100/340 ≈ 0.294 s`, W / 2, H - 30);
+  }
+
+  function draw() {
+    if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = canvas.clientWidth || 720, H = canvas.clientHeight || 455;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    if (state.sceneMode === "echo") drawEcho(ctx, W, H);
+    else drawSprint(ctx, W, H);
+  }
+
+  function renderControls() {
+    const m = getEchoMath();
+    const isEcho = state.sceneMode === "echo";
+    const tMax = isEcho ? state.tEcho : 0.50;
+    const guessOn = window.LAB_V2 && window.LAB_V2.isGuessMode() && !state.revealed;
+
+    ctrlEl.innerHTML = `
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>1. 切换声速暗牌情景</span></div>
+        <div class="btn-row cols-2">
+          <button class="chip-btn ${isEcho ? "active" : ""}" id="s4-echo">① Q12(3) 高铁鸣笛回声</button>
+          <button class="chip-btn ${!isEcho ? "danger active" : ""}" id="s4-sprint">② Q5 百米听枪声</button>
+        </div>
+      </div>
+
+      <div class="ctrl-block">
+        <div class="ctrl-head"><span>2. 拖动时间轴（逐步慢放声波）</span><span class="val-blue">${state.tCur.toFixed(2)} s</span></div>
+        <input type="range" id="s4-t" min="0" max="${tMax}" step="${isEcho ? 0.04 : 0.005}" value="${Math.min(tMax, state.tCur)}">
+        <div class="btn-row cols-3" style="margin-top:6px;">
+          <button class="action-btn" id="s4-play">${state.playing ? "⏸ 暂停" : "▶ 慢放演示"}</button>
+          <button class="chip-btn" id="s4-key">${isEcho ? "💥 撞崖瞬间" : "🔔 声到终点"}</button>
+          <button class="chip-btn" id="s4-end">⏭ 终点态</button>
+        </div>
+      </div>
+
+      ${isEcho ? `
+        <div class="ctrl-block">
+          <div class="ctrl-head"><span>3. 高铁车速 v车（默认 A 卷 60 m/s）</span><span class="val-amber">${state.vTrain} m/s</span></div>
+          <input type="range" id="s4-v" min="0" max="100" step="10" value="${state.vTrain}">
+          <div class="mini-tip">试把车速拉到 <strong>0 m/s</strong>（静止鸣笛），对比运动鸣笛时 d鸣 与 d听 为什么裂成两个数！</div>
+        </div>
+      ` : `
+        <div class="ctrl-block">
+          <div class="ctrl-head"><span>💡 极端数字法秒破 Q5 反转坑</span></div>
+          <div class="mini-tip">把 0.29 s 夸大成 <strong>3 s</strong>：运动员真跑了 10 s，计时员晚 3 s 才按表，表上只显示 7 s → <strong>少记了、成绩偏快</strong>！</div>
+        </div>
+      `}
+
+      <div class="answer-card ${guessOn ? "veiled" : ""}">
+        ${guessOn ? `
+          <div class="veil-cover">
+            <div class="veil-title">🤔 先猜后验：${isEcho ? "听到回声时距山崖是 800 m 还是 560 m？" : "听枪声计时会让成绩多记还是少记？"}</div>
+            <div class="veil-sub">${isEcho ? "拖到终点态看下方红线和灰线：问“听到回声时”该用加还是减？" : "拖到 0.294 s 看两块停表读数差！"}</div>
+            <button class="reveal-btn" id="s4-rev">揭晓精确结论</button>
+          </div>
+        ` : (isEcho ? `
+          <div class="formula-line">
+            s车 = ${state.vTrain}×4 = ${m.sCar} m；s声 = 340×4 = ${m.sSnd} m<br>
+            d听 = (s声 − s车)/2 = ${m.dHear.toFixed(0)} m <span class="tag-ok">Q12(3)正解</span>
+          </div>
+          <div class="explain-txt">
+            <strong>防坑核查：</strong><br>
+            • 鸣笛时距山崖：d鸣 = (s声 + s车)/2 = <strong>${m.dHorn.toFixed(0)} m</strong>；<br>
+            • <span class="bad">听到回声时距山崖</span>：d听 = (s声 − s车)/2 = <strong>${m.dHear.toFixed(0)} m</strong>！
+          </div>
+          <div class="slogan-box">💡 迎崖鸣笛画双线 · 鸣笛用加 · 听回声用减</div>
+        ` : `
+          <div class="formula-line">
+            t延迟 = 100 m / 340 m/s ≈ 0.294 s <span class="tag-bad">晚按表</span><br>
+            记录时间 = 真实时间 − 0.29 s <span class="tag-ok">少记·成绩偏快</span>
+          </div>
+          <div class="explain-txt">
+            光速极快几乎 0 秒到达，声音要跑 0.29 s。听枪声才按表等于<strong>晚启动了 0.29 s</strong>，漏记了起步阶段 → <strong>少记约 0.29 s，运动员成绩看起来偏快</strong>！
+          </div>
+          <div class="slogan-box">💡 听声晚按表 · 读数必偏少 · 赛跑时间少 = 成绩偏快</div>
+        `)}
+      </div>
+    `;
+
+    document.getElementById("s4-echo").onclick = () => { state.sceneMode = "echo"; state.tCur = 0; state.playing = false; draw(); renderControls(); };
+    document.getElementById("s4-sprint").onclick = () => { state.sceneMode = "sprint"; state.tCur = 0; state.playing = false; draw(); renderControls(); };
+    document.getElementById("s4-t").oninput = (e) => { state.tCur = parseFloat(e.target.value); state.playing = false; draw(); renderControls(); };
+    document.getElementById("s4-play").onclick = () => { if (state.tCur >= tMax - 0.005) state.tCur = 0; state.playing = !state.playing; lastTs = performance.now(); renderControls(); };
+    document.getElementById("s4-key").onclick = () => { state.playing = false; state.tCur = isEcho ? m.tHitCliff : (100 / 340); draw(); renderControls(); };
+    document.getElementById("s4-end").onclick = () => { state.playing = false; state.tCur = tMax; draw(); renderControls(); };
+    const vEl = document.getElementById("s4-v");
+    if (vEl) vEl.oninput = (e) => { state.vTrain = Number(e.target.value); draw(); renderControls(); };
+    const rev = document.getElementById("s4-rev");
+    if (rev) rev.onclick = () => { state.revealed = true; renderControls(); };
+  }
+
+  function tick(ts) {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+    if (state.playing) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      const isEcho = state.sceneMode === "echo";
+      const tMax = isEcho ? state.tEcho : 0.50;
+      state.tCur += (dt / 5.0) * tMax;
+      if (state.tCur >= tMax) { state.tCur = tMax; state.playing = false; renderControls(); }
+      draw();
+    }
+    lastTs = ts;
+  }
+
+  return {
+    mount(stageCard, ctrlCard) {
+      disposed = false; ctrlEl = ctrlCard;
+      stageCard.innerHTML = `
+        <div class="stage-topbar">
+          <span class="pill-tag tag-2d">亮色 2D 动态声波建模 · 慢放拆解</span>
+          <span class="stage-sub">A 卷 Q12(3) 高铁鸣笛回声 & Q5 百米听枪声计时</span>
+        </div>
+        <canvas class="canvas-2d" id="s4-cv" style="flex:1;min-height:455px;"></canvas>
+      `;
+      canvas = document.getElementById("s4-cv");
+      draw(); renderControls();
+      lastTs = performance.now();
+      tick(lastTs);
+    },
+    unmount() { disposed = true; cancelAnimationFrame(rafId); },
+    setState(patch) { Object.assign(state, patch); draw(); renderControls(); },
+    onResize() { draw(); }
+  };
+})();
+
+
+const LAB_V2 = (() => {
+  const stageCard = document.getElementById("stage-card");
+  const ctrlCard = document.getElementById("ctrl-card");
+  const guessBtn = document.getElementById("guess-btn");
+  const tabBtns = [...document.querySelectorAll(".tab-btn")];
+  const stations = { 1: Station1, 2: Station2, 3: Station3, 4: Station4 };
+
+  let activeId = 1;
+  let guessMode = false;
+
+  function switchTo(id) {
+    if (stations[activeId]) stations[activeId].unmount();
+    activeId = id;
+    tabBtns.forEach(b => b.classList.toggle("active", Number(b.dataset.tab) === id));
+    stations[id].mount(stageCard, ctrlCard);
+  }
+
+  tabBtns.forEach(b => b.onclick = () => switchTo(Number(b.dataset.tab)));
+  guessBtn.onclick = () => {
+    guessMode = !guessMode;
+    guessBtn.classList.toggle("on", guessMode);
+    guessBtn.textContent = guessMode ? "🎓 先猜后验模式：已开启（隐藏结论）" : "🎓 先猜后验模式：关闭";
+    if (stations[activeId]) stations[activeId].setState({ revealed: false });
+  };
+
+  window.addEventListener("resize", () => {
+    if (stations[activeId] && stations[activeId].onResize) stations[activeId].onResize();
+  });
+
+  window.LAB_V2 = {
+    isGuessMode: () => guessMode,
+    setGuessMode: (v) => { guessMode = !!v; guessBtn.classList.toggle("on", guessMode); guessBtn.textContent = guessMode ? "🎓 先猜后验模式：已开启（隐藏结论）" : "🎓 先猜后验模式：关闭"; if (stations[activeId]) stations[activeId].setState({ revealed: false }); },
+    switchTo,
+    getStation: () => stations[activeId]
+  };
+
+  switchTo(1);
+  return window.LAB_V2;
+})();
+</script>
+</body>
+</html>
